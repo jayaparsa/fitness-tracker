@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fitness Goal Tracker</title>
+  <style>
+    :root {
+      --running:  #e74c3c;
+      --biking:   #7f8c8d;
+      --swimming: #2980b9;
+      --hiking:   #27ae60;
+      --bg:       #f0f2f5;
+      --card:     #ffffff;
+      --text:     #1a1a2e;
+      --muted:    #6b7280;
+      --border:   #e5e7eb;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      color: white;
+      padding: 20px 24px 0;
+    }
+    .header-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .header-left { flex: 1; }
+    .app-badge {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.5);
+      margin-bottom: 6px;
+    }
+    .goal-name {
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1.25;
+      color: white;
+    }
+    .edit-goal-btn {
+      flex-shrink: 0;
+      margin-top: 2px;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: white;
+      padding: 7px 13px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: background 0.2s;
+    }
+    .edit-goal-btn:hover { background: rgba(255,255,255,0.22); }
+
+    /* ── Nav ── */
+    nav { display: flex; border-top: 1px solid rgba(255,255,255,0.1); }
+    .nav-tab {
+      padding: 13px 22px;
+      color: rgba(255,255,255,0.5);
+      cursor: pointer;
+      border: none;
+      background: none;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      border-bottom: 3px solid transparent;
+      transition: all 0.2s;
+    }
+    .nav-tab.active { color: white; border-bottom-color: var(--running); }
+    .nav-tab:hover:not(.active) { color: rgba(255,255,255,0.8); }
+
+    /* ── Main ── */
+    main {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 24px 16px 40px;
+    }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 22px;
+      margin-bottom: 18px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.07), 0 4px 12px rgba(0,0,0,0.04);
+    }
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    /* ── Progress Bar Card ── */
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 14px;
+    }
+    .progress-numbers { line-height: 1; }
+    .progress-done { font-size: 36px; font-weight: 900; color: var(--text); }
+    .progress-goal { font-size: 16px; color: var(--muted); font-weight: 400; }
+    .progress-pct  { font-size: 22px; font-weight: 800; color: var(--running); }
+    .bar-track {
+      height: 32px;
+      background: #eef0f3;
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+    }
+    .bar-segment { height: 100%; transition: width 0.4s ease; flex-shrink: 0; }
+    .bar-empty   { height: 100%; flex: 1; background: transparent; }
+    .bar-legend  { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+    .legend-dot  { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+    /* ── Stats Grid ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .stat-card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.07), 0 4px 12px rgba(0,0,0,0.04);
+    }
+    .stat-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .stat-value { font-size: 24px; font-weight: 800; line-height: 1.1; color: var(--text); }
+    .stat-sub   { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .stat-complete .stat-value { color: var(--hiking); }
+
+    /* ── Activity Breakdown ── */
+    .breakdown-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 10px;
+    }
+    .breakdown-item {
+      border-radius: 10px;
+      padding: 14px 12px;
+      text-align: center;
+      border: 2px solid;
+      position: relative;
+    }
+    .breakdown-icon  { font-size: 28px; margin-bottom: 6px; }
+    .breakdown-type  { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .breakdown-miles { font-size: 22px; font-weight: 800; }
+    .breakdown-unit  { font-size: 10px; color: var(--muted); margin-top: 1px; }
+    .breakdown-del {
+      position: absolute;
+      top: 5px; right: 5px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 11px;
+      color: #ccc;
+      line-height: 1;
+      padding: 2px 4px;
+      border-radius: 4px;
+      transition: color 0.2s, background 0.2s;
+    }
+    .breakdown-del:hover { color: #e74c3c; background: #fef2f2; }
+
+    /* ── Log Form ── */
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+    }
+    .form-group input,
+    .form-group select {
+      padding: 10px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      background: #fafafa;
+      color: var(--text);
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .form-group input:focus,
+    .form-group select:focus { border-color: var(--running); background: white; }
+    .log-btn {
+      width: 100%;
+      padding: 13px;
+      background: var(--running);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.3px;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .log-btn:hover  { background: #c0392b; }
+    .log-btn:active { transform: scale(0.99); }
+
+    /* ── Log Entries ── */
+    .log-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .log-count  { font-size: 13px; color: var(--muted); }
+    .log-list   { display: flex; flex-direction: column; gap: 10px; }
+    .log-entry {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 15px 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.07), 0 4px 12px rgba(0,0,0,0.04);
+      border-left: 5px solid;
+      transition: box-shadow 0.2s;
+    }
+    .log-entry:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.1), 0 6px 16px rgba(0,0,0,0.07); }
+    .entry-icon    { font-size: 30px; width: 38px; text-align: center; flex-shrink: 0; }
+    .entry-info    { flex: 1; }
+    .entry-type    { font-size: 15px; font-weight: 700; }
+    .entry-date    { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .entry-right   { text-align: right; flex-shrink: 0; }
+    .entry-miles   { font-size: 22px; font-weight: 800; }
+    .entry-mi-label{ font-size: 11px; color: var(--muted); }
+    .del-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #d1d5db;
+      font-size: 16px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      transition: color 0.2s, background 0.2s;
+      flex-shrink: 0;
+    }
+    .del-btn:hover { color: var(--running); background: #fef2f2; }
+    .empty-state { text-align: center; padding: 48px 20px; color: var(--muted); }
+    .empty-state .empty-icon { font-size: 52px; margin-bottom: 12px; }
+    .empty-state p { font-size: 15px; line-height: 1.6; }
+
+    /* ── Modals ── */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: white;
+      border-radius: 18px;
+      padding: 28px;
+      width: 100%;
+      max-width: 460px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    }
+    .modal-title { font-size: 20px; font-weight: 800; margin-bottom: 20px; }
+    .modal .form-group { margin-bottom: 14px; }
+    .modal .form-group input { background: white; }
+    .modal-btns { display: flex; gap: 10px; margin-top: 22px; }
+    .modal-btns button {
+      flex: 1;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+      transition: background 0.2s;
+    }
+    .btn-save   { background: #1a1a2e; color: white; }
+    .btn-save:hover   { background: #2d2d50; }
+    .btn-cancel { background: #f3f4f6; color: var(--text); }
+    .btn-cancel:hover { background: #e5e7eb; }
+
+    /* ── Custom Activity Modal extras ── */
+    .picker-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .color-swatches {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .swatch {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 3px solid transparent;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .swatch:hover  { transform: scale(1.15); }
+    .swatch.active { border-color: #1a1a2e; transform: scale(1.15); }
+    .icon-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .icon-opt {
+      font-size: 22px;
+      text-align: center;
+      padding: 6px 4px;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .icon-opt:hover  { background: #f3f4f6; }
+    .icon-opt.active { border-color: #1a1a2e; background: #f3f4f6; }
+
+    /* ── Goal Complete Banner ── */
+    .complete-banner {
+      background: linear-gradient(135deg, #27ae60, #2ecc71);
+      color: white;
+      border-radius: 12px;
+      padding: 18px 22px;
+      margin-bottom: 18px;
+      align-items: center;
+      gap: 14px;
+      display: none;
+    }
+    .complete-banner.show { display: flex; }
+    .complete-banner .trophy { font-size: 36px; }
+    .complete-banner .cb-text h3 { font-size: 17px; font-weight: 800; }
+    .complete-banner .cb-text p  { font-size: 13px; opacity: 0.9; margin-top: 2px; }
+
+    /* ── Views ── */
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* ── Responsive ── */
+    @media (max-width: 640px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .form-row   { grid-template-columns: 1fr; }
+      .goal-name  { font-size: 16px; }
+      .progress-done { font-size: 28px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="header-left">
+      <div class="app-badge">Fitness Challenge Tracker</div>
+      <div class="goal-name" id="headerGoalName">Army Ten Miler – Run 250 Miles for America Challenge</div>
+    </div>
+    <button class="edit-goal-btn" onclick="openGoalModal()">⚙ Edit Goal</button>
+  </div>
+  <nav>
+    <button class="nav-tab active" onclick="switchView('dashboard', this)">Dashboard</button>
+    <button class="nav-tab" onclick="switchView('log', this)">Activity Log</button>
+  </nav>
+</header>
+
+<main>
+
+  <!-- ── Dashboard View ── -->
+  <div id="view-dashboard" class="view active">
+
+    <div class="complete-banner" id="completeBanner">
+      <div class="trophy">🏆</div>
+      <div class="cb-text">
+        <h3>Goal Complete! Amazing work!</h3>
+        <p id="completeBannerText">You've hit your target — keep going!</p>
+      </div>
+    </div>
+
+    <!-- Progress Bar -->
+    <div class="card">
+      <div class="progress-top">
+        <div class="progress-numbers">
+          <span class="progress-done" id="progressDone">0.0</span>
+          <span class="progress-goal" id="progressGoal"> / 250 miles</span>
+        </div>
+        <div class="progress-pct" id="progressPct">0%</div>
+      </div>
+      <div class="bar-track" id="barTrack"><div class="bar-empty"></div></div>
+      <div class="bar-legend" id="barLegend"></div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Miles Remaining</div>
+        <div class="stat-value" id="statRemaining">250.0</div>
+        <div class="stat-sub">to reach goal</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Weeks Left</div>
+        <div class="stat-value" id="statWeeks">—</div>
+        <div class="stat-sub" id="statDueDate">to complete</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Miles / Week Needed</div>
+        <div class="stat-value" id="statAvg">—</div>
+        <div class="stat-sub">to stay on track</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Activities</div>
+        <div class="stat-value" id="statActivities">0</div>
+        <div class="stat-sub">logged entries</div>
+      </div>
+    </div>
+
+    <!-- Activity Breakdown -->
+    <div class="card">
+      <div class="section-label">Miles by Activity Type</div>
+      <div class="breakdown-grid" id="breakdownGrid"></div>
+    </div>
+
+    <!-- Log Activity Form -->
+    <div class="card">
+      <div class="section-label">Log a New Activity</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" id="fDate">
+        </div>
+        <div class="form-group">
+          <label>Activity Type</label>
+          <select id="fType" onchange="handleTypeChange(this)"></select>
+        </div>
+        <div class="form-group">
+          <label>Miles Completed</label>
+          <input type="number" id="fMiles" placeholder="e.g. 5.2" min="0.01" step="0.01">
+        </div>
+      </div>
+      <button class="log-btn" onclick="addEntry()">+ Log Activity</button>
+    </div>
+
+  </div><!-- /dashboard -->
+
+  <!-- ── Log View ── -->
+  <div id="view-log" class="view">
+    <div class="log-header">
+      <div style="font-size:20px;font-weight:800;">Activity Log</div>
+      <div class="log-count" id="logCount"></div>
+    </div>
+    <div class="log-list" id="logList"></div>
+  </div>
+
+</main>
+
+<!-- ── Goal Settings Modal ── -->
+<div class="modal-overlay" id="goalModal" onclick="if(event.target===this)closeGoalModal()">
+  <div class="modal">
+    <div class="modal-title">Edit Challenge Goal</div>
+    <div class="form-group">
+      <label>Challenge Name</label>
+      <input type="text" id="mName" placeholder="e.g. Army Ten Miler Challenge">
+    </div>
+    <div class="form-group">
+      <label>Goal Miles</label>
+      <input type="number" id="mMiles" min="1" step="0.1" placeholder="e.g. 250">
+    </div>
+    <div class="form-group">
+      <label>Goal Due Date</label>
+      <input type="date" id="mDate">
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeGoalModal()">Cancel</button>
+      <button class="btn-save"   onclick="saveGoal()">Save Goal</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Add Custom Activity Type Modal ── -->
+<div class="modal-overlay" id="customModal" onclick="if(event.target===this)closeCustomModal()">
+  <div class="modal">
+    <div class="modal-title">➕ Add Activity Type</div>
+    <div class="form-group" style="margin-bottom:16px">
+      <label>Activity Name</label>
+      <input type="text" id="cName" placeholder="e.g. Yoga, Rowing, Tennis…" maxlength="24">
+    </div>
+    <div class="picker-label">Pick a Color</div>
+    <div class="color-swatches" id="colorSwatches"></div>
+    <div class="picker-label">Pick an Icon</div>
+    <div class="icon-grid" id="iconGrid"></div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeCustomModal()">Cancel</button>
+      <button class="btn-save"   onclick="saveCustomType()">Add Activity</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  /* ── Built-in activity types ── */
+  const BASE_ACTIVITIES = {
+    running:  { label: 'Running',  icon: '🏃', color: '#e74c3c' },
+    biking:   { label: 'Biking',   icon: '🚴', color: '#7f8c8d' },
+    swimming: { label: 'Swimming', icon: '🏊', color: '#2980b9' },
+    hiking:   { label: 'Hiking',   icon: '🥾', color: '#27ae60' },
+    walking:  { label: 'Walking',  icon: '🚶', color: '#e67e22' },
+  };
+
+  const CUSTOM_COLORS = [
+    '#9b59b6','#1abc9c','#f1c40f','#e91e63',
+    '#795548','#00bcd4','#ff5722','#607d8b',
+  ];
+
+  const CUSTOM_ICONS = [
+    '🏋️','🧘','⛷️','🏄','🎾','⚽',
+    '🤸','🧗','🛶','🏇','🤾','🏂',
+    '🥊','🚣','🤽','🧜','🏌️','🎿',
+  ];
+
+  /* ── State ── */
+  let state = {
+    goal: {
+      name: 'Army Ten Miler – Run 250 Miles for America Challenge',
+      miles: 250,
+      dueDate: '2026-10-11',
+    },
+    entries: [],
+    customTypes: [],   // [{ key, label, icon, color }]
+  };
+
+  /* ── Persist ── */
+  function load() {
+    try {
+      const raw = localStorage.getItem('ft_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        state = { customTypes: [], ...parsed };
+      }
+    } catch(e) {}
+  }
+  function save() { localStorage.setItem('ft_v1', JSON.stringify(state)); }
+
+  /* ── Activities (built-in + custom) ── */
+  function getActivities() {
+    const all = { ...BASE_ACTIVITIES };
+    (state.customTypes || []).forEach(ct => {
+      all[ct.key] = { label: ct.label, icon: ct.icon, color: ct.color };
+    });
+    return all;
+  }
+
+  /* ── Dropdown ── */
+  function buildTypeSelect(selectKey) {
+    const acts = getActivities();
+    const sel  = document.getElementById('fType');
+    sel.innerHTML =
+      Object.entries(acts).map(([key, cfg]) =>
+        `<option value="${key}">${cfg.icon} ${cfg.label}</option>`
+      ).join('') +
+      `<option value="__add__">➕ Add Activity Type...</option>`;
+    if (selectKey && acts[selectKey]) sel.value = selectKey;
+  }
+
+  function handleTypeChange(sel) {
+    if (sel.value === '__add__') {
+      sel.value = Object.keys(getActivities())[0]; // reset before modal opens
+      openCustomModal();
+    }
+  }
+
+  /* ── Calculations ── */
+  function totals() {
+    const acts = getActivities();
+    const t = { all: 0 };
+    Object.keys(acts).forEach(k => t[k] = 0);
+    state.entries.forEach(e => {
+      t[e.type] = (t[e.type] || 0) + e.miles;
+      t.all += e.miles;
+    });
+    return t;
+  }
+
+  function weeksLeft() {
+    const now = new Date(); now.setHours(0,0,0,0);
+    const due = new Date(state.goal.dueDate + 'T00:00:00');
+    return Math.max(0, (due - now) / (7 * 24 * 3600 * 1000));
+  }
+
+  /* ── Main render ── */
+  function render() {
+    const acts = getActivities();
+    const t   = totals();
+    const g   = state.goal;
+    const wl  = weeksLeft();
+    const rem = Math.max(0, g.miles - t.all);
+    const pct = Math.min(100, (t.all / g.miles) * 100);
+
+    document.getElementById('headerGoalName').textContent = g.name;
+    document.getElementById('progressDone').textContent   = t.all.toFixed(1);
+    document.getElementById('progressGoal').textContent   = ` / ${g.miles} miles`;
+    document.getElementById('progressPct').textContent    = pct.toFixed(1) + '%';
+
+    // Progress bar segments (one per entry, in log order)
+    const track = document.getElementById('barTrack');
+    if (t.all === 0) {
+      track.innerHTML = '<div class="bar-empty"></div>';
+    } else {
+      const scale  = t.all > g.miles ? g.miles / t.all : 1;
+      const segs   = state.entries.map(e => {
+        const w   = (e.miles / g.miles) * 100 * scale;
+        const cfg = acts[e.type] || { color: '#aaa', icon: '?', label: e.type };
+        return `<div class="bar-segment" style="width:${w.toFixed(3)}%;background:${cfg.color}"
+          title="${cfg.icon} ${e.miles} mi ${cfg.label} — ${fmtDate(e.date)}"></div>`;
+      }).join('');
+      const emptyW = Math.max(0, 100 - Math.min(100, (t.all / g.miles) * 100));
+      track.innerHTML = segs + (emptyW > 0
+        ? `<div class="bar-empty" style="flex:none;width:${emptyW.toFixed(3)}%"></div>` : '');
+    }
+
+    // Legend
+    const usedTypes = [...new Set(state.entries.map(e => e.type))];
+    document.getElementById('barLegend').innerHTML = usedTypes.map(type => {
+      const cfg = acts[type] || { color: '#aaa', icon: '?', label: type };
+      return `<div class="legend-item">
+        <div class="legend-dot" style="background:${cfg.color}"></div>
+        ${cfg.icon} ${cfg.label}
+      </div>`;
+    }).join('');
+
+    // Stats
+    document.getElementById('statRemaining').textContent  = rem.toFixed(1);
+    document.getElementById('statWeeks').textContent      = wl > 0.05 ? wl.toFixed(1) : 'Past due';
+    document.getElementById('statActivities').textContent = state.entries.length;
+    const dueLabel = new Date(g.dueDate + 'T00:00:00').toLocaleDateString('en-US',
+      { month:'short', day:'numeric', year:'numeric' });
+    document.getElementById('statDueDate').textContent = `by ${dueLabel}`;
+    const avgEl = document.getElementById('statAvg');
+    if (t.all >= g.miles) {
+      avgEl.textContent = '🎉 Done';
+      avgEl.parentElement.classList.add('stat-complete');
+    } else if (wl > 0.05) {
+      avgEl.textContent = (rem / wl).toFixed(1);
+      avgEl.parentElement.classList.remove('stat-complete');
+    } else {
+      avgEl.textContent = 'Past due';
+    }
+
+    // Complete banner
+    const banner = document.getElementById('completeBanner');
+    if (t.all >= g.miles) {
+      banner.classList.add('show');
+      document.getElementById('completeBannerText').textContent =
+        `You logged ${t.all.toFixed(1)} of ${g.miles} miles. Outstanding!`;
+    } else {
+      banner.classList.remove('show');
+    }
+
+    // Breakdown — built-ins always shown; custom types shown with delete button
+    document.getElementById('breakdownGrid').innerHTML = Object.entries(acts).map(([type, cfg]) => {
+      const isCustom = !BASE_ACTIVITIES[type];
+      const delBtn   = isCustom
+        ? `<button class="breakdown-del" onclick="deleteCustomType('${type}')" title="Remove type">✕</button>`
+        : '';
+      return `<div class="breakdown-item" style="border-color:${cfg.color};background:${cfg.color}14">
+        ${delBtn}
+        <div class="breakdown-icon">${cfg.icon}</div>
+        <div class="breakdown-type" style="color:${cfg.color}">${cfg.label}</div>
+        <div class="breakdown-miles" style="color:${cfg.color}">${(t[type]||0).toFixed(1)}</div>
+        <div class="breakdown-unit">miles</div>
+      </div>`;
+    }).join('');
+
+    if (document.getElementById('view-log').classList.contains('active')) renderLog();
+  }
+
+  function renderLog() {
+    const acts   = getActivities();
+    const sorted = [...state.entries].sort((a,b) => new Date(b.date) - new Date(a.date));
+    const t      = totals();
+    document.getElementById('logCount').textContent =
+      `${state.entries.length} ${state.entries.length===1?'entry':'entries'} · ${t.all.toFixed(1)} total miles`;
+
+    const list = document.getElementById('logList');
+    if (!sorted.length) {
+      list.innerHTML = `<div class="empty-state">
+        <div class="empty-icon">🏁</div>
+        <p>No activities logged yet.<br>Head to the Dashboard to record your first activity!</p>
+      </div>`;
+      return;
+    }
+    list.innerHTML = sorted.map(e => {
+      const cfg  = acts[e.type] || { color: '#aaa', icon: '?', label: e.type };
+      return `<div class="log-entry" style="border-left-color:${cfg.color}">
+        <div class="entry-icon">${cfg.icon}</div>
+        <div class="entry-info">
+          <div class="entry-type" style="color:${cfg.color}">${cfg.label}</div>
+          <div class="entry-date">${fmtDate(e.date)}</div>
+        </div>
+        <div class="entry-right">
+          <div class="entry-miles" style="color:${cfg.color}">${e.miles.toFixed(1)}</div>
+          <div class="entry-mi-label">miles</div>
+        </div>
+        <button class="del-btn" onclick="deleteEntry('${e.id}')" title="Delete entry">✕</button>
+      </div>`;
+    }).join('');
+  }
+
+  /* ── Entry actions ── */
+  function addEntry() {
+    const date  = document.getElementById('fDate').value;
+    const type  = document.getElementById('fType').value;
+    const miles = parseFloat(document.getElementById('fMiles').value);
+    if (!date || !type || type === '__add__' || !miles || miles <= 0) {
+      alert('Please fill in all fields with valid values.');
+      return;
+    }
+    state.entries.push({ id: Date.now().toString(), date, type, miles });
+    save();
+    document.getElementById('fMiles').value = '';
+    render();
+  }
+
+  function deleteEntry(id) {
+    if (!confirm('Delete this activity entry?')) return;
+    state.entries = state.entries.filter(e => e.id !== id);
+    save();
+    render();
+  }
+
+  /* ── Goal modal ── */
+  function openGoalModal() {
+    document.getElementById('mName').value  = state.goal.name;
+    document.getElementById('mMiles').value = state.goal.miles;
+    document.getElementById('mDate').value  = state.goal.dueDate;
+    document.getElementById('goalModal').classList.add('open');
+  }
+  function closeGoalModal() { document.getElementById('goalModal').classList.remove('open'); }
+  function saveGoal() {
+    const name  = document.getElementById('mName').value.trim();
+    const miles = parseFloat(document.getElementById('mMiles').value);
+    const date  = document.getElementById('mDate').value;
+    if (!name || !miles || !date) { alert('Please fill in all fields.'); return; }
+    state.goal = { name, miles, dueDate: date };
+    save(); closeGoalModal(); render();
+  }
+
+  /* ── Custom type modal ── */
+  let pickedColor = CUSTOM_COLORS[0];
+  let pickedIcon  = CUSTOM_ICONS[0];
+
+  function openCustomModal() {
+    pickedColor = CUSTOM_COLORS[0];
+    pickedIcon  = CUSTOM_ICONS[0];
+    document.getElementById('cName').value = '';
+
+    // Color swatches
+    document.getElementById('colorSwatches').innerHTML = CUSTOM_COLORS.map((c, i) =>
+      `<div class="swatch${i===0?' active':''}" style="background:${c}" data-color="${c}"
+        onclick="pickColor(this,'${c}')"></div>`
+    ).join('');
+
+    // Icon grid
+    document.getElementById('iconGrid').innerHTML = CUSTOM_ICONS.map((ic, i) =>
+      `<div class="icon-opt${i===0?' active':''}" data-icon="${ic}"
+        onclick="pickIcon(this,'${ic}')">${ic}</div>`
+    ).join('');
+
+    document.getElementById('customModal').classList.add('open');
+    setTimeout(() => document.getElementById('cName').focus(), 50);
+  }
+
+  function closeCustomModal() { document.getElementById('customModal').classList.remove('open'); }
+
+  function pickColor(el, color) {
+    pickedColor = color;
+    document.querySelectorAll('#colorSwatches .swatch').forEach(s => s.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  function pickIcon(el, icon) {
+    pickedIcon = icon;
+    document.querySelectorAll('#iconGrid .icon-opt').forEach(o => o.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  function saveCustomType() {
+    const label = document.getElementById('cName').value.trim();
+    if (!label) { alert('Please enter a name for the activity.'); return; }
+    const key = 'custom_' + label.toLowerCase().replace(/\s+/g,'_') + '_' + Date.now();
+    state.customTypes.push({ key, label, icon: pickedIcon, color: pickedColor });
+    save();
+    closeCustomModal();
+    buildTypeSelect(key);
+    render();
+  }
+
+  function deleteCustomType(key) {
+    const acts = getActivities();
+    const cfg  = acts[key];
+    const used = state.entries.some(e => e.type === key);
+    const msg  = used
+      ? `"${cfg.label}" has logged miles. Deleting the type will keep those entries but they'll show as unknown. Continue?`
+      : `Remove "${cfg.label}"?`;
+    if (!confirm(msg)) return;
+    state.customTypes = state.customTypes.filter(ct => ct.key !== key);
+    save();
+    buildTypeSelect();
+    render();
+  }
+
+  /* ── Navigation ── */
+  function switchView(view, btn) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+    document.getElementById('view-' + view).classList.add('active');
+    btn.classList.add('active');
+    if (view === 'log') renderLog();
+  }
+
+  /* ── Helpers ── */
+  function fmtDate(iso) {
+    return new Date(iso + 'T00:00:00').toLocaleDateString('en-US',
+      { weekday:'short', month:'short', day:'numeric', year:'numeric' });
+  }
+
+  /* ── Init ── */
+  load();
+  buildTypeSelect();
+  document.getElementById('fDate').value = new Date().toISOString().split('T')[0];
+  render();
+</script>
+</body>
+</html>
